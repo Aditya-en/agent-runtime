@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { MessageTimeline } from "@/components/MessageTimeline";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAgent } from "@/lib/api";
 
-export default function AgentDetailPage() {
-  const params = useParams<{ id: string }>();
-  const { data, error, isLoading } = useAgent(params?.id);
+function AgentDetailContent() {
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id") ?? undefined;
+  const { data, error, isLoading } = useAgent(id);
+
+  if (!id) {
+    return (
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+        Missing agent id.{" "}
+        <Link href="/agents" className="text-blue-600 hover:underline">
+          Back to Agents
+        </Link>
+      </div>
+    );
+  }
 
   if (isLoading && !data) {
     return <div className="h-64 animate-pulse rounded-lg bg-slate-200" />;
@@ -36,7 +49,10 @@ export default function AgentDetailPage() {
 
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/agents" className="text-sm text-slate-500 hover:underline">
+          <Link
+            href="/agents"
+            className="text-sm text-slate-500 hover:underline"
+          >
             &larr; Agents
           </Link>
           <h1 className="font-mono text-xl font-bold text-slate-900">
@@ -44,7 +60,8 @@ export default function AgentDetailPage() {
           </h1>
           <StatusBadge status={agent.status} />
           <span className="text-sm text-slate-600">
-            tenant: <strong className="text-slate-900">{agent.tenant_id}</strong>
+            tenant:{" "}
+            <strong className="text-slate-900">{agent.tenant_id}</strong>
           </span>
           <span className="text-sm text-slate-600">
             turns: <strong>{agent.turns}</strong>
@@ -62,5 +79,15 @@ export default function AgentDetailPage() {
 
       <MessageTimeline messages={messages} toolCalls={tool_calls} />
     </div>
+  );
+}
+
+export default function AgentDetailPage() {
+  return (
+    <Suspense
+      fallback={<div className="h-64 animate-pulse rounded-lg bg-slate-200" />}
+    >
+      <AgentDetailContent />
+    </Suspense>
   );
 }

@@ -46,7 +46,7 @@ export function AgentsTable({ agents }: { agents: AgentInfo[] }) {
               >
                 <td className="px-4 py-2 font-mono">
                   <Link
-                    href={`/agents/${a.id}`}
+                    href={`/agent?id=${a.id}`}
                     className="text-blue-600 hover:underline"
                   >
                     #{a.id}

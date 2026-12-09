@@ -11,6 +11,12 @@ import type {
   TenantsResponse,
 } from "./types";
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "").replace(/\/$/, "");
+
+function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -20,7 +26,7 @@ export class ApiError extends Error {
 }
 
 export async function fetcher<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await fetch(apiUrl(url));
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {
@@ -35,7 +41,7 @@ export async function fetcher<T>(url: string): Promise<T> {
 }
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -62,7 +68,7 @@ export function useStats() {
 
 export function useHistory() {
   return useSWR<HistoryResponse>("/api/stats/history", fetcher, {
-    refreshInterval: 1000,
+    refreshInterval: 3000,
     keepPreviousData: true,
   });
 }

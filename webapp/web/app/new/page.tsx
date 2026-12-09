@@ -25,7 +25,7 @@ export default function NewAgentPage() {
     try {
       const res = await launchAgents({ tenant, count: 1, goal });
       if (res.first_id !== null) {
-        router.push(`/agents/${res.first_id}`);
+        router.push(`/agent?id=${res.first_id}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to launch agent");

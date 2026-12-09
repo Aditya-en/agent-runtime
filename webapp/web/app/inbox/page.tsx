@@ -70,7 +70,7 @@ export default function InboxPage() {
             >
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <Link
-                  href={`/agents/${item.agent_id}`}
+                  href={`/agent?id=${item.agent_id}`}
                   className="font-mono text-blue-600 hover:underline"
                 >
                   Agent #{item.agent_id}
