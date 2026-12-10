@@ -463,3 +463,44 @@ async fn reset_requires_token() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(v["launched"], 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cors_preflight() {
+    let llm = Arc::new(MockLlm::new(MockLlmConfig::default()));
+    let settings = Settings {
+        db_path: ":memory:".into(),
+        ..Default::default()
+    };
+    let state = make_state(llm, settings).await;
+    let app = build_app(state);
+
+    let req = Request::builder()
+        .method("OPTIONS")
+        .uri("/api/agents/launch")
+        .header("origin", "https://example.pages.dev")
+        .header("access-control-request-method", "POST")
+        .header("access-control-request-headers", "content-type, x-admin-token")
+        .body(Body::empty())
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert!(resp.status().is_success());
+    let h = resp.headers();
+    assert_eq!(
+        h.get("access-control-allow-origin").and_then(|v| v.to_str().ok()),
+        Some("*")
+    );
+    let methods = h
+        .get("access-control-allow-methods")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(methods.contains("POST"));
+    assert!(methods.contains("GET"));
+    assert!(methods.contains("OPTIONS"));
+    let allow_headers = h
+        .get("access-control-allow-headers")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    assert!(allow_headers.contains("content-type"));
+    assert!(allow_headers.contains("x-admin-token"));
+}

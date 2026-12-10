@@ -3,13 +3,14 @@ use std::time::{Duration, Instant};
 
 use agent_runtime::{Config, LlmBackend, Runtime, Status, ToolExecutor};
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, HeaderName, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::RwLock;
+use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 use crate::backend::{DemoTools, SwitchableLlm, SYSTEM_PROMPT};
@@ -167,6 +168,14 @@ impl IntoResponse for ApiError {
 }
 
 pub fn build_app(state: AppState) -> Router {
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            HeaderName::from_static("x-admin-token"),
+        ]);
+
     Router::new()
         .route("/api/health", get(health))
         .route("/api/stats", get(get_stats))
@@ -183,6 +192,7 @@ pub fn build_app(state: AppState) -> Router {
         .route("/api/inbox", get(get_inbox))
         .route("/api/tool-calls/:id/complete", post(complete_tool_call))
         .route("/api/admin/reset", post(admin_reset))
+        .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
